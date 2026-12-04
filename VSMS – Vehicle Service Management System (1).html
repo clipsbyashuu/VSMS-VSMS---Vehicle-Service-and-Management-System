@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VSMS</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50; --secondary-color: #e67e22; --accent-color: #3498db;
+            --success-color: #27ae60; --danger-color: #c0392b; --info-color: #8e44ad;
+            --bg-color: #ecf0f1; --surface-color: #ffffff; --text-color: #34495e;
+            --text-light-color: #7f8c8d; --border-color: #dce0e2; --header-text-color: #ffffff;
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color); color: var(--text-color);
+            margin: 0; padding: 15px; font-size: 16px;
+        }
+        #app {
+            width: 100%; max-width: 1300px; margin: 0 auto; background: var(--surface-color);
+            border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); overflow: hidden;
+        }
+        header {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 15px 25px;
+            background-color: var(--primary-color); color: var(--header-text-color);
+        }
+        header h1 { margin: 0; font-size: 1.5em; }
+        main { min-height: 80vh; }
+        .hidden { display: none !important; }
+
+        .btn { padding: 12px 18px; border: none; border-radius: 5px; cursor: pointer; font-size: 1em; font-weight: 500; transition: all 0.2s ease; text-align: center; background-color: var(--accent-color); color: var(--header-text-color); }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-sm { padding: 6px 12px; font-size: 0.9em; }
+        .btn-primary { background-color: var(--primary-color); }
+        .btn-danger { background-color: var(--danger-color); }
+        .btn-success { background-color: var(--success-color); }
+        .btn-info { background-color: var(--info-color); }
+        .btn-link { background: none; color: var(--accent-color); padding: 0; text-decoration: underline; cursor: pointer; border: none; font-size: 1em; }
+
+        .auth-view { padding: 40px 20px; max-width: 420px; margin: 40px auto; }
+        .login-card { background: var(--surface-color); border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); overflow: hidden; text-align: left; }
+        .login-header { background: var(--primary-color); color: var(--header-text-color); padding: 20px; }
+        .login-header h2 { margin: 0; text-align: center; }
+        .login-body { padding: 30px; }
+        
+        .page-container { padding: 25px; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 25px; }
+        
+        .card { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 15px; gap: 10px; }
+        .card-header h3 { margin: 0; font-size: 1.2em; }
+        
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { text-align: left; padding: 12px 15px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+        th { background-color: #f8f9fa; font-weight: 600; white-space: nowrap; }
+        
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 0.9em; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 1em; transition: border-color 0.2s, box-shadow 0.2s; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(44, 62, 80, 0.2); }
+        .label-wrapper { display: flex; justify-content: space-between; align-items: center; }
+
+        .status { padding: 5px 12px; border-radius: 15px; font-size: 0.8em; font-weight: bold; color: #fff; text-transform: uppercase; white-space: nowrap; text-align: center; }
+        .status-paid { background-color: var(--success-color); }
+        .status-unpaid { background-color: var(--danger-color); }
+        .status-pending-approval { background-color: var(--info-color); }
+        .status-pending, .status-assigned { background-color: var(--secondary-color); }
+        .status-in-progress { background-color: var(--accent-color); }
+        .status-completed { background-color: var(--success-color); }
+        .status-rejected { background-color: var(--danger-color); }
+
+        .modal { position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; padding: 15px; }
+        .modal-content { background-color: var(--surface-color); padding: 25px; border-radius: 8px; width: 100%; max-width: 500px; position: relative; max-height: 90vh; overflow-y: auto; text-align: left;}
+        .close-btn { color: #aaa; position: absolute; top: 10px; right: 20px; font-size: 28px; font-weight: bold; cursor: pointer; }
+        
+        .page-header { margin-bottom: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; }
+        .page-header h2 { margin: 0; }
+        .stat-card { padding: 20px; border-radius: 8px; color: #fff; position: relative; overflow: hidden; cursor: pointer; transition: transform 0.2s; }
+        .stat-card:hover { transform: scale(1.03); }
+        .stat-card h4 { margin: 0 0 10px 0; font-size: 1em; opacity: 0.9; }
+        .stat-card .stat-number { font-size: 2.5em; font-weight: bold; }
+        .stat-card .stat-icon { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 3.5em; opacity: 0.2; }
+        
+        .alert-modal-content { text-align: center; }
+        .alert-modal-content .code-display { background-color: var(--bg-color); padding: 15px; border-radius: 5px; font-size: 1.5em; font-weight: bold; margin: 15px 0; letter-spacing: 2px; }
+        
+        #service-type-list { list-style-type: none; padding: 0; margin: 0; max-height: 250px; overflow-y: auto; }
+        #service-type-list li { padding: 12px; cursor: pointer; border-bottom: 1px solid var(--border-color); }
+        #service-type-list li:hover { background-color: var(--bg-color); }
+        
+        #service-details-display { background-color: var(--bg-color); border-radius: 5px; padding: 15px; margin-top: 15px; font-size: 0.9em; }
+        #service-details-display p { margin: 0 0 8px 0; }
+
+        .chart-container { display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .donut-chart { width: 150px; height: 150px; border-radius: 50%; }
+        .chart-legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; }
+        .chart-legend li { display: flex; align-items: center; font-size: 0.9em; cursor: pointer; }
+        .legend-color { width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; }
+
+        /* --- STYLES FOR PRINTING INVOICE --- */
+        @media print {
+            body {
+                background-color: #fff;
+                padding: 0;
+                margin: 0;
+            }
+            header, .page-header, #modal-container, #logout-btn, main > div:not(#invoice-view) {
+                display: none !important;
+            }
+            #app {
+                box-shadow: none;
+                margin: 0;
+                padding: 0;
+                border-radius: 0;
+                max-width: 100%;
+            }
+            #invoice-view {
+                display: block !important;
+                padding: 0;
+            }
+            #invoice-content {
+                box-shadow: none;
+                border: none;
+                padding: 0;
+                margin: 0;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1 id="header-title">VSMS</h1>
+            <button id="logout-btn" class="btn btn-danger hidden">Logout</button>
+        </header>
+
+        <main>
+            <div id="login-view" class="auth-view page-container"></div>
+            <div id="signup-view" class="auth-view page-container hidden"></div>
+            <div id="customer-dashboard" class="page-container hidden"></div>
+            <div id="mechanic-dashboard" class="page-container hidden"></div>
+            <div id="admin-dashboard" class="page-container hidden"></div>
+            <div id="admin-analytics" class="page-container hidden"></div>
+            <div id="admin-payment-analysis" class="page-container hidden"></div>
+            <div id="admin-payment-status-list" class="page-container hidden"></div>
+            <div id="admin-manage-customers" class="page-container hidden"></div>
+            <div id="admin-manage-mechanics" class="page-container hidden"></div>
+            <div id="admin-view-records" class="page-container hidden"></div>
+            <div id="admin-all-services" class="page-container hidden"></div>
+            <div id="admin-service-timetable" class="page-container hidden"></div>
+            <div id="invoice-view" class="page-container hidden"></div>
+        </main>
+    </div>
+    <div id="modal-container"></div>
+
+    <script>
+        const app = {
+            currentUser: null,
+            database: {},
+            mechanicView: 'active',
+            serviceOptions: [
+                { name: 'General Inspection', baseCost: 500, estimatedTime: '1-2 hours' },
+                { name: 'Oil Change', baseCost: 800, estimatedTime: '30-45 minutes' },
+                { name: 'Tire Rotation & Balancing', baseCost: 1200, estimatedTime: '1 hour' },
+                { name: 'Brake System Repair', baseCost: 3000, estimatedTime: '2-4 hours' },
+                { name: 'Engine Diagnostics', baseCost: 1500, estimatedTime: '1-3 hours' },
+                { name: 'Transmission Service', baseCost: 4000, estimatedTime: '3-5 hours' },
+                { name: 'Suspension & Steering', baseCost: 2500, estimatedTime: '2-4 hours' },
+                { name: 'Air Conditioning Service', baseCost: 1800, estimatedTime: '1.5-2.5 hours' },
+                { name: 'Battery & Electrical Check', baseCost: 700, estimatedTime: '1 hour' },
+                { name: 'Exhaust System Repair', baseCost: 2200, estimatedTime: '2-3 hours' },
+                { name: 'Other / Not Listed', baseCost: 0, estimatedTime: 'Varies' }
+            ],
+
+            init() {
+                this.loadDatabase();
+                this.addEventListeners();
+                const loggedInUserId = sessionStorage.getItem('loggedInUserId');
+                if (loggedInUserId) {
+                    this.currentUser = this.database.users.find(u => u.id === parseInt(loggedInUserId));
+                    if (this.currentUser) {
+                        document.getElementById('header-title').textContent = `Welcome, ${this.currentUser.name}`;
+                        this.showView(`${this.currentUser.role}-dashboard`);
+                        return;
+                    }
+                }
+                this.showView('login-view');
+            },
+
+            loadDatabase() { this.database = JSON.parse(localStorage.getItem('vehicleServiceDB_v15')) || this.seedData(); },
+            saveDatabase() { localStorage.setItem('vehicleServiceDB_v15', JSON.stringify(this.database)); },
+            seedData: () => ({ users: [{ id: 999, name: 'Admin', role: 'admin', email: 'admin@system.com' }], vehicles: [], services: [], invoices: [] }),
+            generateUniqueId: () => { let id; do { id = Math.floor(100000 + Math.random() * 900000); } while (app.database.users.find(u => u.id === id)); return id; },
+
+            showView(viewId, data = null) {
+                document.querySelectorAll('main > div').forEach(div => div.classList.add('hidden'));
+                const view = document.getElementById(viewId);
+                view.classList.remove('hidden');
+                document.getElementById('logout-btn').classList.toggle('hidden', ['login-view', 'signup-view', 'invoice-view'].includes(viewId));
+                this.renderView(viewId, data);
+                window.scrollTo(0, 0);
+            },
+
+            renderView(viewId, data) {
+                const container = document.getElementById(viewId);
+                try {
+                    if (this.templates.views[viewId]) {
+                        container.innerHTML = this.templates.views[viewId](data);
+                        this.attachDynamicListeners(viewId);
+                    } else {
+                        container.innerHTML = `<h2>Error: Template for ${viewId} not found.</h2>`;
+                    }
+                } catch (e) {
+                    console.error("Error rendering view:", viewId, e);
+                    container.innerHTML = `<div class="card" style="background-color: var(--danger-color); color: white;"><h2>Application Error</h2><p>A critical error occurred while trying to render this page. Please check the console for details.</p></div>`;
+                }
+            },
+            
+            formatDateTime(isoString) {
+                if (!isoString) return 'N/A';
+                const date = new Date(isoString);
+                return date.toLocaleString(undefined, {
+                    year: 'numeric', month: 'short', day: 'numeric',
+                    hour: 'numeric', minute: '2-digit', hour12: true
+                });
+            },
+
+            handleLogin(e) { e.preventDefault(); const userId = parseInt(document.getElementById('user-id').value); const role = document.getElementById('user-role').value; this.currentUser = this.database.users.find(u => u.id === userId && u.role === role); if (this.currentUser) { sessionStorage.setItem('loggedInUserId', this.currentUser.id); document.getElementById('header-title').textContent = `Welcome, ${this.currentUser.name}`; this.showView(`${this.currentUser.role}-dashboard`); } else { this.openModal('showAlert', { title: 'Login Failed', message: 'Invalid User ID or Role!' }); } },
+            handleSignup(e) { e.preventDefault(); const name = document.getElementById('signup-name').value; const email = document.getElementById('signup-email').value.toLowerCase(); const phone = document.getElementById('signup-phone').value; const address = document.getElementById('signup-address').value; if (this.database.users.find(u => u.email === email)) { this.openModal('showAlert', { title: 'Error', message: 'This email is already registered.' }); return; } const newUser = { id: this.generateUniqueId(), name, email, phone, address, role: 'customer' }; this.database.users.push(newUser); this.saveDatabase(); this.openModal('showAlert', { title: 'Signup Successful!', message: 'Your new User ID is:', code: newUser.id }); this.showView('login-view'); },
+            logout() { this.currentUser = null; sessionStorage.removeItem('loggedInUserId'); document.getElementById('header-title').textContent = 'VSMS'; this.showView('login-view'); },
+            recoverId(e, method) {
+                e.preventDefault();
+                let user;
+                if (method === 'email') {
+                    const email = document.getElementById('recovery-email').value.toLowerCase();
+                    user = this.database.users.find(u => u.email === email);
+                } else if (method === 'phone') {
+                    const phone = document.getElementById('recovery-phone').value;
+                    user = this.database.users.find(u => u.phone === phone);
+                }
+                this.closeModal();
+                if (user) {
+                    this.openModal('showAlert', { title: 'User ID Found', message: 'Your User ID is:', code: user.id });
+                } else {
+                    this.openModal('showAlert', { title: 'Error', message: 'No account found with that ' + method + '.' });
+                }
+            },
+            addVehicle(e) { e.preventDefault(); this.database.vehicles.push({ id: Date.now(), customerId: this.currentUser.id, brand: e.target.elements['vehicle-brand'].value, model: e.target.elements['vehicle-model'].value, year: e.target.elements['vehicle-year'].value, regNo: e.target.elements['vehicle-reg-no'].value }); this.saveAndRefresh('customer-dashboard'); this.closeModal(); },
+            updateVehicle(e) { e.preventDefault(); const vehicleId = parseInt(e.target.elements['vehicle-id'].value); const vehicle = this.database.vehicles.find(v => v.id === vehicleId); if (vehicle) { Object.assign(vehicle, { brand: e.target.elements['vehicle-brand'].value, model: e.target.elements['vehicle-model'].value, year: e.target.elements['vehicle-year'].value, regNo: e.target.elements['vehicle-reg-no'].value }); } this.saveAndRefresh('customer-dashboard'); this.closeModal(); },
+            deleteVehicle(id) { this.openModal('confirm', { message: 'Are you sure you want to delete this vehicle?', onConfirm: `app.performDeleteVehicle(${id})` }); },
+            performDeleteVehicle(id) { this.database.vehicles = this.database.vehicles.filter(v => v.id !== id); this.closeModal(); this.saveAndRefresh('customer-dashboard'); },
+            requestService(e) { e.preventDefault(); const vehicleSelect = document.getElementById('service-vehicle'); const serviceType = document.getElementById('selected-service-type').value; const serviceDate = document.getElementById('service-date').value; if (!vehicleSelect || !vehicleSelect.value) { this.openModal('showAlert', { title: 'Error', message: 'Please add a vehicle first.' }); return; } if (!serviceType) { this.openModal('showAlert', { title: 'Error', message: 'Please select a service type.' }); return; } if (!serviceDate) { this.openModal('showAlert', { title: 'Error', message: 'Please select a service date.' }); return; } const serviceDetails = this.serviceOptions.find(s => s.name === serviceType); let remarks = serviceType === 'Other / Not Listed' ? document.getElementById('other-service-details').value : ''; this.database.services.push({ id: Date.now(), vehicleId: parseInt(vehicleSelect.value), customerId: this.currentUser.id, type: serviceType, status: 'Pending Approval', requestDate: serviceDate, details: { remarks, baseCost: serviceDetails.baseCost } }); this.saveAndRefresh('customer-dashboard'); this.openModal('showAlert', { title: 'Success', message: 'Your service has been requested.' }); },
+            addMechanic(e) { e.preventDefault(); const name = document.getElementById('mechanic-name').value; const phone = document.getElementById('mechanic-phone').value; const newMechanic = { id: this.generateUniqueId(), name, phone, specialization: document.getElementById('mechanic-specialization').value, salary: parseFloat(document.getElementById('mechanic-salary').value) || 0, role: 'mechanic', email: `${name.split(' ')[0].toLowerCase()}${Date.now().toString().slice(-4)}@mechanic.com` }; this.database.users.push(newMechanic); this.saveDatabase(); this.openModal('showAlert', { title: 'Mechanic Created', message: 'The new mechanic\'s Login ID is:', code: newMechanic.id }); this.showView('admin-manage-mechanics'); },
+            updateMechanic(e) { e.preventDefault(); const form = e.target; const mechanicId = parseInt(form.elements['mechanic-id'].value); const mechanic = this.database.users.find(u => u.id === mechanicId); if(mechanic) { mechanic.name = form.elements['mechanic-name'].value; mechanic.phone = form.elements['mechanic-phone'].value; mechanic.specialization = form.elements['mechanic-specialization'].value; mechanic.salary = parseFloat(form.elements['mechanic-salary'].value) || 0; } this.saveAndRefresh('admin-manage-mechanics'); this.closeModal(); },
+            deleteMechanic(id) { this.openModal('confirm', { message: 'Are you sure you want to delete this mechanic? Any services assigned to them will be unassigned.', onConfirm: `app.performDeleteMechanic(${id})` }); },
+            performDeleteMechanic(id) { this.database.users = this.database.users.filter(u => u.id !== id); this.database.services.forEach(s => { if(s.mechanicId === id) { s.mechanicId = null; s.status = 'Pending'; } }); this.closeModal(); this.saveAndRefresh('admin-manage-mechanics'); },
+            
+            // --- FIX STARTS HERE ---
+            updateCustomer(e) {
+                e.preventDefault();
+                const form = e.target;
+                const customerId = parseInt(form.elements['customer-id'].value);
+                const customer = this.database.users.find(u => u.id === customerId);
+                if (customer) {
+                    customer.name = form.elements['customer-name'].value;
+                    customer.email = form.elements['customer-email'].value.toLowerCase();
+                    customer.phone = form.elements['customer-phone'].value;
+                    customer.address = form.elements['customer-address'].value;
+                }
+                this.saveAndRefresh('admin-manage-customers');
+                this.closeModal();
+            },
+            // --- FIX ENDS HERE ---
+
+            deleteCustomer(id) { this.openModal('confirm', { message: 'Are you sure you want to delete this customer and all their associated data?', onConfirm: `app.performDeleteCustomer(${id})`}); },
+            performDeleteCustomer(id) { this.database.users = this.database.users.filter(u => u.id !== id); const customerVehicles = this.database.vehicles.filter(v => v.customerId === id).map(v => v.id); this.database.vehicles = this.database.vehicles.filter(v => v.customerId !== id); const customerServices = this.database.services.filter(s => s.customerId === id).map(s => s.id); this.database.services = this.database.services.filter(s => s.customerId !== id); this.database.invoices = this.database.invoices.filter(i => !customerServices.includes(i.serviceId)); this.closeModal(); this.saveAndRefresh('admin-manage-customers');},
+            payInvoice(invoiceId) { const invoice = this.database.invoices.find(i => i.id === invoiceId); if(invoice) invoice.status = 'Paid'; this.saveAndRefresh('customer-dashboard'); this.closeModal(); this.openModal('showAlert', {title: 'Payment Successful!', message: 'Thank you for your payment.'}); },
+            approveService(serviceId, approve) { const service = this.database.services.find(s => s.id === serviceId); if (service) service.status = approve ? 'Pending' : 'Rejected'; this.saveAndRefresh('admin-dashboard'); },
+            assignMechanic(serviceId, mechanicId) { const service = this.database.services.find(s => s.id === serviceId); if (service && mechanicId) { service.mechanicId = parseInt(mechanicId); service.status = 'Assigned'; } else if (service) { service.mechanicId = null; service.status = 'Pending'; } this.saveAndRefresh('admin-dashboard'); },
+            generateInvoice(serviceId) { const service = this.database.services.find(s => s.id === serviceId); if (service && !this.database.invoices.find(i => i.serviceId === serviceId)) { const totalCost = (service.details.partsCost || 0) + (service.details.laborCost || 0); this.database.invoices.push({ id: Date.now(), serviceId: service.id, amount: totalCost, issueDate: new Date().toISOString(), status: 'Unpaid' }); this.saveDatabase(); }},
+            updateServiceByMechanic(e) { e.preventDefault(); const form = e.target; const serviceId = parseInt(form.elements['service-id'].value); const service = this.database.services.find(s => s.id === serviceId); if (!service) return; const newStatus = form.elements['service-status'].value; const oldStatus = service.status; service.details = { ...service.details, partsCost: parseFloat(form.elements['service-parts-cost'].value) || 0, laborCost: parseFloat(form.elements['service-labor-cost'].value) || 0, remarks: form.elements['service-remarks'].value }; service.status = newStatus; if (newStatus === 'Completed' && oldStatus !== 'Completed') { this.generateInvoice(serviceId); } this.saveAndRefresh('mechanic-dashboard'); this.closeModal(); },
+            updateServiceByAdmin(e) { e.preventDefault(); const form = e.target; const serviceId = parseInt(form.elements['service-id'].value); const service = this.database.services.find(s => s.id === serviceId); if (!service) return; const invoice = this.database.invoices.find(i => i.serviceId === serviceId); const newPaymentStatus = form.elements['payment-status'] ? form.elements['payment-status'].value : null; if(invoice && newPaymentStatus && newPaymentStatus !== invoice.status) { if(newPaymentStatus === 'Paid') { this.openModal('paymentMethod', { invoiceId: invoice.id, from: 'admin' }); } else { invoice.status = newPaymentStatus; } } const newStatus = form.elements['service-status'].value; const oldStatus = service.status; const newMechanicId = parseInt(form.elements['service-mechanic'].value) || null; service.details = { ...service.details, partsCost: parseFloat(form.elements['service-parts-cost'].value) || 0, laborCost: parseFloat(form.elements['service-labor-cost'].value) || 0, remarks: form.elements['service-remarks'].value }; service.status = newStatus; if(service.mechanicId && !newMechanicId && service.status === 'Assigned') { service.status = 'Pending'; } service.mechanicId = newMechanicId; service.requestDate = form.elements['service-date'].value; if (newStatus === 'Completed' && oldStatus !== 'Completed') { this.generateInvoice(serviceId); } this.saveAndRefresh('admin-all-services'); this.closeModal(); },
+            setPaymentMethod(invoiceId, method) { const invoice = this.database.invoices.find(i => i.id === invoiceId); if(invoice) { invoice.status = 'Paid'; invoice.paymentMethod = method; } this.closeModal(); this.saveAndRefresh('admin-all-services'); },
+            saveAndRefresh(viewId, data = null) { this.saveDatabase(); this.showView(viewId, data); },
+            
+            openModal(type, data) { const modalContainer = document.getElementById('modal-container'); modalContainer.innerHTML = `<div class="modal"><div class="modal-content">${this.templates.modals[type](data)}</div></div>`; this.attachDynamicListeners(`${type}-modal`); },
+            closeModal() { document.getElementById('modal-container').innerHTML = ''; },
+            setMechanicView(viewType) { this.mechanicView = viewType; this.showView('mechanic-dashboard'); },
+
+            downloadInvoice(invoiceId) {
+                const invoice = this.database.invoices.find(i => i.id === invoiceId);
+                if (!invoice) return;
+                this.showView('invoice-view', { invoiceId });
+            },
+
+            exportRecords(type, id, format = 'csv') { this.closeModal(); const user = this.database.users.find(u => u.id === id); let records; if (type === 'customer') { records = this.database.services.filter(s => s.customerId === id).map(s => { const v = this.database.vehicles.find(vh => vh.id === s.vehicleId) || {}; const m = this.database.users.find(usr => usr.id === s.mechanicId) || {}; const i = this.database.invoices.find(inv => inv.serviceId === s.id) || {}; return { "Service ID": s.id, Date: s.requestDate, Status: s.status, Type: s.type, Vehicle: `${v.brand} ${v.model}`, Mechanic: m.name || 'N/A', Cost: i.amount ? `₹${i.amount.toFixed(2)}` : 'N/A' }; }); } else { records = this.database.services.filter(s => s.mechanicId === id).map(s => { const v = this.database.vehicles.find(vh => vh.id === s.vehicleId) || {}; const c = this.database.users.find(usr => usr.id === s.customerId) || {}; return { "Service ID": s.id, Date: s.requestDate, Status: s.status, Type: s.type, Vehicle: `${v.brand} ${v.model}`, Customer: c.name }; }); } if(records.length === 0) { this.openModal('showAlert', {title: 'Export Failed', message: 'No records to export.'}); return; } const headers = Object.keys(records[0]); const csvContent = [headers.join(','), ...records.map(row => headers.map(h => JSON.stringify(row[h])).join(','))].join('\n'); const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `${type}_${user.name.replace(' ', '_')}_records.${format}`; link.click(); },
+            
+            attachDynamicListeners(context) {
+                const add = (sel, ev, fn) => { const el = document.querySelector(sel); if (el) el.addEventListener(ev, fn); };
+                switch(context) {
+                    case 'login-view': add('#login-form', 'submit', this.handleLogin.bind(this)); break;
+                    case 'signup-view': add('#signup-form', 'submit', this.handleSignup.bind(this)); break;
+                    case 'customer-dashboard': add('#request-service-form', 'submit', this.requestService.bind(this)); break;
+                    case 'admin-manage-mechanics': add('#add-mechanic-form', 'submit', this.addMechanic.bind(this)); break;
+                    case 'forgotId-modal':
+                        add('#forgot-id-email-form', 'submit', (e) => this.recoverId(e, 'email'));
+                        add('#forgot-id-phone-form', 'submit', (e) => this.recoverId(e, 'phone'));
+                        break;
+                    case 'addVehicle-modal': add('#add-vehicle-form', 'submit', this.addVehicle.bind(this)); break;
+                    case 'editVehicle-modal': add('#edit-vehicle-form', 'submit', this.updateVehicle.bind(this)); break;
+                    case 'editService-modal': add('#edit-service-form', 'submit', this.updateServiceByAdmin.bind(this)); break;
+                    case 'updateServiceMechanic-modal': add('#update-service-mechanic-form', 'submit', this.updateServiceByMechanic.bind(this)); break;
+                    case 'editMechanic-modal': add('#edit-mechanic-form', 'submit', this.updateMechanic.bind(this)); break;
+                    // --- FIX STARTS HERE ---
+                    case 'editCustomer-modal': add('#edit-customer-form', 'submit', this.updateCustomer.bind(this)); break;
+                    // --- FIX ENDS HERE ---
+                    case 'serviceType-modal': const searchInput = document.getElementById('service-search-input'); if(searchInput) searchInput.addEventListener('keyup', e => { const filter = e.target.value.toUpperCase(); document.querySelectorAll('#service-type-list li').forEach(li => { li.style.display = li.textContent.toUpperCase().includes(filter) ? '' : 'none'; }); }); break;
+                    case 'admin-all-services': add('#service-status-filter', 'change', (e) => this.showView('admin-all-services', { filter: e.target.value })); break;
+                    case 'admin-manage-customers': add('#search-customers', 'input', (e) => this.showView('admin-manage-customers', { search: e.target.value })); break;
+                    case 'admin-manage-mechanics': add('#search-mechanics', 'input', (e) => this.showView('admin-manage-mechanics', { search: e.target.value, filter: document.getElementById('mechanic-specialization-filter').value })); add('#mechanic-specialization-filter', 'change', (e) => this.showView('admin-manage-mechanics', { filter: e.target.value, search: document.getElementById('search-mechanics').value })); break;
+                    case 'admin-payment-status-list': add('#search-payment-customers', 'input', (e) => this.showView('admin-payment-status-list', { status: e.target.dataset.status, search: e.target.value })); break;
+                }
+            },
+            addEventListeners() { document.getElementById('logout-btn').addEventListener('click', this.logout.bind(this)); },
+
+            templates: {
+                views: {
+                    'login-view': () => `<div class="login-card"><div class="login-header"><h2>Login Form</h2></div><div class="login-body"><form id="login-form"><div class="form-group"><label>User ID</label><input type="text" id="user-id" placeholder="Enter your User ID" required></div><div class="form-group"><label>Role</label><select id="user-role" required><option value="customer">Customer</option><option value="mechanic">Mechanic</option><option value="admin">Admin</option></select></div><button type="submit" class="btn btn-primary" style="width: 100%;">Login</button></form><div style="text-align:center; margin-top: 20px;"><button class="btn-link" onclick="app.openModal('forgotId')">Forgot User ID?</button> | <button class="btn-link" onclick="app.showView('signup-view')">Sign Up Here!</button></div></div></div>`,
+                    'signup-view': () => `<h2>Customer Signup</h2><form id="signup-form"><div class="form-group"><label>Full Name</label><input type="text" id="signup-name" required></div><div class="form-group"><label>Email</label><input type="email" id="signup-email" required></div><div class="form-group"><label>Phone Number</label><input type="tel" id="signup-phone" required></div><div class="form-group"><label>Address</label><textarea id="signup-address" required></textarea></div><button type="submit" class="btn btn-primary" style="width: 100%;">Sign Up</button></form><p style="margin-top: 20px;">Already have an account? <button class="btn-link" onclick="app.showView('login-view')">Login</button></p>`,
+                    'customer-dashboard'() {
+                        const vehicles = app.database.vehicles.filter(v => v.customerId === app.currentUser.id);
+                        const services = app.database.services.filter(s => s.customerId === app.currentUser.id).sort((a,b) => b.id - a.id);
+                        return `<div class="dashboard-grid"><div class="card"><div class="card-header"><h3>My Vehicles</h3><button class="btn btn-sm" onclick="app.openModal('addVehicle')">Add New</button></div><div class="table-responsive">${vehicles.length ? `<table>${vehicles.map(v => `<tr><td>${v.brand} ${v.model} (${v.regNo})</td><td style="white-space:nowrap;"><button class="btn-link" onclick="app.openModal('editVehicle', ${v.id})">Edit</button> <button class="btn-link" style="color:var(--danger-color)" onclick="app.deleteVehicle(${v.id})">Delete</button></td></tr>`).join('')}</table>` : '<p>No vehicles registered.</p>'}</div></div><div class="card"><h3>Request a New Service</h3><form id="request-service-form"><div class="form-group"><label>Select Vehicle</label><select id="service-vehicle" required>${vehicles.map(v => `<option value="${v.id}">${v.brand} ${v.model}</option>`).join('')}</select></div><div class="form-group"><label>Service Type</label><input id="selected-service-type" placeholder="Click to Select Service" readonly onclick="app.openModal('serviceType')"></div><div class="form-group"><label>Preferred Service Date</label><input type="date" id="service-date" required min="${new Date().toISOString().split('T')[0]}"></div><div id="service-details-display" class="hidden"></div><div class="form-group hidden" id="other-service-details-group"><label>Please describe the issue</label><textarea id="other-service-details"></textarea></div><button type="submit" class="btn">Submit Request</button></form></div><div class="card" style="grid-column: 1 / -1;"><div class="card-header"><h3>Invoices & Service History</h3></div><div class="table-responsive">${services.length ? `<table><thead><tr><th>Service</th><th>Preferred Date</th><th>Status</th><th>Completed On</th><th>Total Cost</th><th>Action</th></tr></thead><tbody>${services.map(s => { const invoice = app.database.invoices.find(i => i.serviceId === s.id); let actionHtml = ''; if (invoice && invoice.status === 'Unpaid') { actionHtml = `<button class="btn btn-sm btn-success" onclick="app.openModal('payment', ${invoice.id})">Pay Now</button>`; } else if (invoice && invoice.status === 'Paid') { actionHtml = `<button class="btn btn-sm btn-info" onclick="app.downloadInvoice(${invoice.id})">Invoice</button>`; } else { actionHtml = (invoice ? 'Paid' : ''); } const completedDate = (s.status === 'Completed' && invoice) ? app.formatDateTime(invoice.issueDate) : 'N/A'; return `<tr><td>${s.type}</td><td>${s.requestDate}</td><td><span class="status status-${s.status.toLowerCase().replace(/ /g, '-')}">${s.status}</span></td><td>${completedDate}</td><td>${invoice ? `₹${invoice.amount.toFixed(2)}` : 'N/A'}</td><td>${actionHtml}</td></tr>`; }).join('')}</tbody></table>` : '<p>No service history.</p>'}</div></div></div>`;
+                    },
+                    'mechanic-dashboard'() { const services = app.database.services.filter(s => s.mechanicId === app.currentUser.id); const activeServices = services.filter(s => s.status !== 'Completed'); const completedServices = services.filter(s => s.status === 'Completed'); const renderTable = (serviceList) => { return serviceList.length ? `<table><thead><tr><th>Vehicle</th><th>Service</th><th>Status</th><th>Action</th></tr></thead><tbody>${serviceList.map(s => { const v = app.database.vehicles.find(vh => vh.id === s.vehicleId) || {}; const invoice = app.database.invoices.find(i => i.serviceId === s.id); let actionHtml = `<button class="btn btn-sm" onclick="app.openModal('updateServiceMechanic', ${s.id})">Update</button>`; if (app.mechanicView === 'completed' && invoice) { actionHtml += ` <button class="btn btn-sm btn-info" style="margin-left:5px;" onclick="app.downloadInvoice(${invoice.id})">Invoice</button>`; } return `<tr><td>${v.brand} ${v.model}</td><td>${s.type}</td><td><span class="status status-${s.status.toLowerCase().replace(/ /g, '-')}">${s.status}</span></td><td>${actionHtml}</td></tr>`;}).join('')}</tbody></table>` : '<p>No services in this category.</p>'; }; return `<div class="card"><div class="card-header"><h3>My Services</h3><div><button class="btn btn-sm ${app.mechanicView === 'active' ? 'btn-primary' : ''}" onclick="app.setMechanicView('active')">Active Jobs</button> <button class="btn btn-sm ${app.mechanicView === 'completed' ? 'btn-primary' : ''}" style="margin-left:10px;" onclick="app.setMechanicView('completed')">Completed History</button></div></div><div class="table-responsive">${app.mechanicView === 'active' ? renderTable(activeServices) : renderTable(completedServices)}</div></div>`; },
+                    'admin-dashboard'() {
+                        const stats = {
+                            customers: app.database.users.filter(u => u.role === 'customer').length,
+                            mechanics: app.database.users.filter(u => u.role === 'mechanic').length,
+                            pending: app.database.services.filter(s => ['Pending Approval', 'Pending'].includes(s.status)).length,
+                            inProgress: app.database.services.filter(s => s.status === 'In Progress').length,
+                            completed: app.database.services.filter(s => s.status === 'Completed').length,
+                            rejected: app.database.services.filter(s => s.status === 'Rejected').length,
+                            totalServices: app.database.services.length
+                        };
+                        const pendingApproval = app.database.services.filter(s => s.status === 'Pending Approval');
+                        const pendingAssignment = app.database.services.filter(s => s.status === 'Pending');
+                        const mechanics = app.database.users.filter(u => u.role === 'mechanic');
+                        return `<div class="dashboard-grid">
+                            <div class="stat-card" style="background-color: var(--primary-color);" onclick="app.showView('admin-manage-customers')"><div class="stat-icon">👤</div><h4>Customers</h4><div class="stat-number">${stats.customers}</div></div>
+                            <div class="stat-card" style="background-color: var(--info-color);" onclick="app.showView('admin-manage-mechanics')"><div class="stat-icon">👨‍🔧</div><h4>Mechanics</h4><div class="stat-number">${stats.mechanics}</div></div>
+                            <div class="stat-card" style="background-color: #34495e;" onclick="app.showView('admin-all-services')"><div class="stat-icon">🔧</div><h4>Total Services</h4><div class="stat-number">${stats.totalServices}</div></div>
+                            <div class="stat-card" style="background-color: #7f8c8d;" onclick="app.showView('admin-service-timetable')"><div class="stat-icon">📅</div><h4>Timetable</h4><div class="stat-number">View</div></div>
+                            <div class="stat-card" style="background-color: var(--secondary-color);" onclick="app.showView('admin-all-services', {filter: 'Pending Approval'})"><div class="stat-icon">⏱️</div><h4>Pending</h4><div class="stat-number">${stats.pending}</div></div>
+                            <div class="stat-card" style="background-color: var(--accent-color);" onclick="app.showView('admin-all-services', {filter: 'In Progress'})"><div class="stat-icon">⚙️</div><h4>In Progress</h4><div class="stat-number">${stats.inProgress}</div></div>
+                            <div class="stat-card" style="background-color: var(--success-color);" onclick="app.showView('admin-all-services', {filter: 'Completed'})"><div class="stat-icon">✅</div><h4>Completed</h4><div class="stat-number">${stats.completed}</div></div>
+                            <div class="stat-card" style="background-color: var(--danger-color);" onclick="app.showView('admin-all-services', {filter: 'Rejected'})"><div class="stat-icon">❌</div><h4>Rejected</h4><div class="stat-number">${stats.rejected}</div></div>
+                        </div>
+                        <div class="dashboard-grid" style="grid-template-columns: 1fr; margin-top: 25px;">
+                            <div class="card"><div class="card-header"><h3>Action Center: Pending Approvals</h3></div><div class="table-responsive">${pendingApproval.length ? `<table><tr><th>Customer</th><th>Vehicle</th><th>Service</th><th>Action</th></tr>${pendingApproval.map(s => { const c = app.database.users.find(u => u.id === s.customerId) || {}; const v = app.database.vehicles.find(vh => vh.id === s.vehicleId) || {}; return `<tr><td>${c.name}</td><td>${v.brand} ${v.model}</td><td>${s.type}</td><td style="white-space:nowrap;"><button class="btn btn-sm btn-success" onclick="app.approveService(${s.id}, true)">Approve</button> <button class="btn btn-sm btn-danger" onclick="app.approveService(${s.id}, false)">Reject</button></td></tr>`; }).join('')}</table>` : '<p>No services are currently awaiting approval.</p>'}</div></div>
+                            <div class="card"><div class="card-header"><h3>Pending Assignments</h3></div><div class="table-responsive">${pendingAssignment.length ? `<table><tr><th>Customer</th><th>Vehicle</th><th>Service</th><th>Assign To</th></tr>${pendingAssignment.map(s => { const c = app.database.users.find(u => u.id === s.customerId) || {}; const v = app.database.vehicles.find(vh => vh.id === s.vehicleId) || {}; return `<tr><td>${c.name}</td><td>${v.brand} ${v.model}</td><td>${s.type}</td><td><select onchange="app.assignMechanic(${s.id}, this.value)"><option value="">Select...</option>${mechanics.map(m => `<option value="${m.id}">${m.name} - ${m.specialization}</option>`).join('')}</select></td></tr>`; }).join('')}</table>` : '<p>No services are currently pending assignment.</p>'}</div></div>
+                            <div class="card"><div class="card-header"><h3>Reports & Analytics</h3></div><button class="btn" onclick="app.showView('admin-analytics')">Service Analytics</button><button class="btn" style="margin-left:10px;" onclick="app.showView('admin-payment-analysis')">Payment Analysis</button></div>
+                        </div>`;
+                    },
+                    'admin-analytics'() { const services = app.database.services; const statusCounts = services.reduce((acc, s) => { acc[s.status] = (acc[s.status] || 0) + 1; return acc; }, {}); const statusColors = {'Completed': 'var(--success-color)', 'In Progress': 'var(--accent-color)', 'Pending': 'var(--secondary-color)', 'Pending Approval': 'var(--info-color)', 'Assigned': 'var(--secondary-color)', 'Rejected': 'var(--danger-color)'}; let gradient = '', currentPercent = 0; if (services.length > 0) { for (const [status, count] of Object.entries(statusCounts)) { const percent = (count / services.length) * 100; gradient += `${statusColors[status] || '#ccc'} ${currentPercent}% ${currentPercent + percent}%, `; currentPercent += percent; } } gradient = gradient.slice(0, -2); return `<div class="page-header"><button class="btn" onclick="app.showView('admin-dashboard')">&larr; Back to Dashboard</button><h2>Service Analytics</h2></div><div class="card"><div class="card-header"><h3>Service Status Breakdown</h3></div><div class="chart-container">${services.length ? `<div class="donut-chart" style="background: conic-gradient(${gradient});"></div><ul class="chart-legend">${Object.entries(statusCounts).map(([status, count]) => `<li onclick="app.showView('admin-all-services', {filter: '${status}'})"><span class="legend-color" style="background-color:${statusColors[status] || '#ccc'}"></span>${status}: <strong>${count}</strong></li>`).join('')}</ul>` : '<p>No service data available.</p>'}</div></div>`; },
+                    'admin-payment-analysis'() { const invoices = app.database.invoices; const paymentCounts = invoices.reduce((acc, i) => { acc[i.status] = (acc[i.status] || 0) + 1; return acc; }, {}); const paymentColors = {'Paid': 'var(--success-color)', 'Unpaid': 'var(--danger-color)'}; let gradient = '', currentPercent = 0; if (invoices.length > 0) { for (const [status, count] of Object.entries(paymentCounts)) { const percent = (count / invoices.length) * 100; gradient += `${paymentColors[status] || '#ccc'} ${currentPercent}% ${currentPercent + percent}%, `; currentPercent += percent; } } gradient = gradient.slice(0, -2); return `<div class="page-header"><button class="btn" onclick="app.showView('admin-dashboard')">&larr; Back</button><h2>Payment Analysis</h2></div><div class="card"><div class="card-header"><h3>Invoice Status Breakdown</h3></div><div class="chart-container">${invoices.length ? `<div class="donut-chart" style="background: conic-gradient(${gradient});"></div><ul class="chart-legend">${Object.entries(paymentCounts).map(([status, count]) => `<li onclick="app.showView('admin-payment-status-list', {status: '${status}'})"><span class="legend-color" style="background-color:${paymentColors[status] || '#ccc'}"></span>${status}: <strong>${count}</strong></li>`).join('')}</ul>` : '<p>No invoice data available.</p>'}</div></div>`; },
+                    'admin-payment-status-list'(data) { const { status, search } = data; const searchTerm = (search || '').toLowerCase(); const invoiceServiceIds = app.database.invoices.filter(i => i.status === status).map(i => i.serviceId); const customerIds = [...new Set(app.database.services.filter(s => invoiceServiceIds.includes(s.id)).map(s => s.customerId))]; let customers = app.database.users.filter(u => customerIds.includes(u.id)); if(searchTerm) { customers = customers.filter(c => c.name.toLowerCase().includes(searchTerm) || c.email.toLowerCase().includes(searchTerm) || String(c.id).includes(searchTerm)); } return `<div class="page-header"><button class="btn" onclick="app.showView('admin-payment-analysis')">&larr; Back</button><h2>Customers with ${status} Invoices</h2></div><div class="card"><div class="form-group"><input id="search-payment-customers" type="text" placeholder="Search by name, email, or ID..." value="${search || ''}" data-status="${status}"></div><div class="table-responsive">${customers.length ? `<table><tr><th>Customer ID</th><th>Name</th><th>Email</th></tr>${customers.map(c => `<tr><td>${c.id}</td><td>${c.name}</td><td>${c.email}</td></tr>`).join('')}</table>` : '<p>No customers found.</p>'}</div></div>`; },
+                    'admin-manage-customers'(data) { let customers = app.database.users.filter(u => u.role === 'customer'); const searchTerm = (data && data.search) ? data.search.toLowerCase() : ''; if(searchTerm) { customers = customers.filter(c => c.name.toLowerCase().includes(searchTerm) || c.email.toLowerCase().includes(searchTerm) || String(c.id).includes(searchTerm)); } return `<div class="page-header"><button class="btn" onclick="app.showView('admin-dashboard')">&larr; Back</button><h2>Manage Customers</h2></div><div class="card"><div class="form-group"><input id="search-customers" type="text" placeholder="Search by name, email, or ID..." value="${searchTerm || ''}"></div><div class="table-responsive">${customers.length ? `<table><thead><tr><th>Login ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Actions</th></tr></thead><tbody>${customers.map(c => `<tr><td>${c.id}</td><td>${c.name}</td><td>${c.email}</td><td>${c.phone || 'N/A'}</td><td style="white-space:nowrap;"><button class="btn-link" onclick="app.openModal('editCustomer', ${c.id})">Edit</button> <button class="btn-link" style="color:var(--danger-color)" onclick="app.deleteCustomer(${c.id})">Delete</button> <button class="btn btn-sm" style="margin-left:10px;" onclick="app.showView('admin-view-records', {type: 'customer', id: ${c.id}})">Records</button></td></tr>`).join('')}</tbody></table>` : '<p>No customers found.</p>'}</div></div>`; },
+                    'admin-manage-mechanics'(data) { let mechanics = app.database.users.filter(u => u.role === 'mechanic'); const filter = (data && data.filter) ? data.filter : 'All'; const searchTerm = (data && data.search) ? data.search.toLowerCase() : ''; if(filter !== 'All') { mechanics = mechanics.filter(m => m.specialization === filter); } if(searchTerm) { mechanics = mechanics.filter(m => m.name.toLowerCase().includes(searchTerm) || String(m.id).includes(searchTerm)); } const specializationOptions = [...new Set(app.serviceOptions.filter(o => o.name !== 'Other / Not Listed').map(opt => opt.name))]; return `<div class="page-header"><button class="btn" onclick="app.showView('admin-dashboard')">&larr; Back</button><h2>Manage Mechanics</h2></div><div class="card" style="margin-bottom:25px;"><div class="card-header"><h3>Add New Mechanic</h3></div><form id="add-mechanic-form"><div class="form-group"><label>Name</label><input type="text" id="mechanic-name" required></div><div class="form-group"><label>Phone Number</label><input type="tel" id="mechanic-phone" required></div><div class="form-group"><label>Specialization</label><select id="mechanic-specialization" required>${specializationOptions.map(opt => `<option value="${opt}">${opt}</option>`).join('')}</select></div><div class="form-group"><label>Salary (₹)</label><input type="number" id="mechanic-salary" required></div><button type="submit" class="btn">Add Mechanic</button></form></div><div class="card"><div class="card-header"><h3>Existing Mechanics</h3></div><div class="table-responsive">${mechanics.length ? `<table><thead><tr><th>Login ID</th><th>Name</th><th>Phone</th><th>Specialization</th><th>Salary</th><th>Actions</th></tr></thead><tbody>${mechanics.map(m => `<tr><td>${m.id}</td><td>${m.name}</td><td>${m.phone || 'N/A'}</td><td>${m.specialization}</td><td>₹${(m.salary || 0).toFixed(2)}</td><td style="white-space:nowrap;"><button class="btn-link" onclick="app.openModal('editMechanic', ${m.id})">Edit</button> <button class="btn-link" style="color:var(--danger-color)" onclick="app.deleteMechanic(${m.id})">Delete</button><button class="btn btn-sm" style="margin-left:10px;" onclick="app.showView('admin-view-records', {type: 'mechanic', id: ${m.id}})">Records</button></td></tr>`).join('')}</tbody></table>` : '<p>No mechanics found.</p>'}</div></div>`; },
+                    'admin-all-services'(data) {
+                        let services = [...app.database.services].sort((a,b) => b.id - a.id);
+                        const filter = (data && data.filter) ? data.filter : 'All';
+                        const statuses = ['All', 'Pending Approval', 'Assigned', 'In Progress', 'Completed', 'Rejected'];
+                        if(filter && filter !== 'All') { services = services.filter(s => s.status === filter); }
+                        return `<div class="page-header"><button class="btn" onclick="app.showView('admin-dashboard')">&larr; Back</button><h2>All Services</h2><div class="form-group" style="margin-bottom:0;"><label>Filter by Status</label><select id="service-status-filter" onchange="app.showView('admin-all-services', { filter: this.value })">${statuses.map(s => `<option value="${s}" ${s === filter ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div><div class="card"><div class="table-responsive">${services.length ? `<table><thead><tr><th>ID</th><th>Customer</th><th>Service</th><th>Preferred Date</th><th>Status</th><th>Mechanic</th><th>Payment</th><th>Action</th></tr></thead><tbody>${services.map(s => { const c = app.database.users.find(u => u.id === s.customerId) || {}; const m = app.database.users.find(u => u.id === s.mechanicId) || {}; const i = app.database.invoices.find(inv => inv.serviceId === s.id); let actionHtml = `<button class="btn btn-info btn-sm" onclick="app.openModal('editService', ${s.id})">Edit</button>`; if(i) { actionHtml += ` <button class="btn btn-sm" style="margin-left:5px;" onclick="app.downloadInvoice(${i.id})">Invoice</button>`; } return `<tr><td>${s.id}</td><td>${c.name}</td><td>${s.type}</td><td>${s.requestDate}</td><td><span class="status status-${s.status.toLowerCase().replace(/ /g, '-')}">${s.status}</span></td><td>${m.name || 'N/A'}</td><td>${i ? `<span class="status status-${i.status.toLowerCase()}">${i.status}</span>` : 'N/A'}</td><td>${actionHtml}</td></tr>`;}).join('')}</tbody></table>` : `<p>No services found for this filter.</p>`}</div></div>`;
+                    },
+                    'admin-view-records': (data) => { const { type, id } = data; const user = app.database.users.find(u => u.id === id); let records, tableHeaders; if (type === 'customer') { records = [...app.database.services.filter(s => s.customerId === id)].sort((a,b) => b.id - a.id); tableHeaders = `<th>Date</th><th>Vehicle</th><th>Service</th><th>Status</th><th>Mechanic</th><th>Cost</th><th>Payment</th><th></th>`; } else { records = [...app.database.services.filter(s => s.mechanicId === id)].sort((a,b) => b.id - a.id); tableHeaders = `<th>Date</th><th>Customer</th><th>Vehicle</th><th>Service</th><th>Status</th><th></th>`; } return `<div class="page-header"><button class="btn" onclick="app.showView('admin-manage-${type}s')">&larr; Back</button><h2>Records for: ${user.name}</h2><button class="btn btn-success" onclick="app.openModal('export', {type: '${type}', id: ${id}})">Export</button></div><div class="card"><div class="table-responsive">${records.length ? `<table><thead><tr>${tableHeaders}</tr></thead><tbody>${records.map(s => { const v = app.database.vehicles.find(vh => vh.id === s.vehicleId) || {}; const m = app.database.users.find(usr => usr.id === s.mechanicId) || {}; const c = app.database.users.find(usr => usr.id === s.customerId) || {}; const i = app.database.invoices.find(inv => inv.serviceId === s.id); const downloadBtn = i ? `<button class="btn btn-sm" onclick="app.downloadInvoice(${i.id})">Invoice</button>` : ''; return `<tr>${type === 'customer' ? `<td>${s.requestDate}</td><td>${v.brand} ${v.model}</td><td>${s.type}</td><td><span class="status status-${s.status.toLowerCase().replace(/ /g, '-')}">${s.status}</span></td><td>${m.name || 'N/A'}</td><td>${i ? `₹${i.amount.toFixed(2)}` : 'N/A'}</td><td>${i ? `<span class="status status-${i.status.toLowerCase()}">${i.status}</span>` : 'N/A'}</td><td>${downloadBtn}</td>` : `<td>${s.requestDate}</td><td>${c.name}</td><td>${v.brand} ${v.model}</td><td>${s.type}</td><td><span class="status status-${s.status.toLowerCase().replace(/ /g, '-')}">${s.status}</span></td><td>${downloadBtn}</td>`}</tr>`; }).join('')}</tbody></table>` : `<p>No records found for this ${type}.</p>`}</div></div>`; },
+                    'admin-service-timetable'() {
+                        const today = new Date().toISOString().split('T')[0];
+                        const todaysServices = app.database.services.filter(s => s.requestDate === today && !['Completed', 'Rejected'].includes(s.status));
+                        const upcomingServices = app.database.services.filter(s => s.requestDate > today && !['Completed', 'Rejected'].includes(s.status)).sort((a, b) => new Date(a.requestDate) - new Date(b.requestDate));
+                        const renderTable = (serviceList) => {
+                            if (!serviceList.length) return '<p>No services scheduled.</p>';
+                            return `<table><thead><tr><th>Pref. Date</th><th>Customer</th><th>Vehicle</th><th>Service</th><th>Mechanic</th><th>Status</th></tr></thead><tbody>
+                                ${serviceList.map(s => {
+                                    const c = app.database.users.find(u => u.id === s.customerId) || {};
+                                    const v = app.database.vehicles.find(vh => vh.id === s.vehicleId) || {};
+                                    const m = app.database.users.find(usr => usr.id === s.mechanicId) || {};
+                                    return `<tr>
+                                        <td>${s.requestDate}</td>
+                                        <td>${c.name || 'N/A'}</td>
+                                        <td>${v.brand || ''} ${v.model || ''}</td>
+                                        <td>${s.type}</td>
+                                        <td>${m.name || 'N/A'}</td>
+                                        <td><span class="status status-${s.status.toLowerCase().replace(/ /g, '-')}">${s.status}</span></td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody></table>`;
+                        };
+                        return `<div class="page-header">
+                            <button class="btn" onclick="app.showView('admin-dashboard')">&larr; Back to Dashboard</button>
+                            <h2>Service Timetable</h2>
+                        </div>
+                        <div class="card" style="margin-bottom: 25px;">
+                            <div class="card-header"><h3>Today's Services</h3></div>
+                            <div class="table-responsive">${renderTable(todaysServices)}</div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3>Upcoming Services</h3></div>
+                            <div class="table-responsive">${renderTable(upcomingServices)}</div>
+                        </div>`;
+                    },
+                    'invoice-view': (data) => { const { invoiceId } = data; const invoice = app.database.invoices.find(i => i.id === invoiceId); if (!invoice) return `<h2>Invoice not found</h2>`; const service = app.database.services.find(s => s.id === invoice.serviceId); const customer = app.database.users.find(u => u.id === service.customerId); const vehicle = app.database.vehicles.find(v => v.id === service.vehicleId); const mechanic = app.database.users.find(u => u.id === service.mechanicId); const backView = app.currentUser.role === 'customer' ? 'customer-dashboard' : (app.currentUser.role === 'mechanic' ? 'mechanic-dashboard' : 'admin-all-services'); return `<div class="page-header"><button class="btn" onclick="app.showView('${backView}')">&larr; Back</button><h2>Invoice #${invoice.id}</h2><button class="btn btn-success" onclick="window.print()">Print / Save PDF</button></div><div class="card" id="invoice-content"><div style="text-align:center; margin-bottom: 40px;"><h1>INVOICE</h1></div><div style="display:flex; justify-content:space-between; margin-bottom: 30px; flex-wrap:wrap; gap: 20px;"><div style="text-align:left;"><h4>Billed To:</h4><p>${customer.name}<br>${customer.address || 'N/A'}<br>${customer.email}<br>${customer.phone || 'N/A'}</p></div><div style="text-align:right;"><h4>Invoice Details:</h4><p><strong>Invoice #:</strong> ${invoice.id}<br><strong>Issue Date:</strong> ${app.formatDateTime(invoice.issueDate)}<br><strong>Status:</strong> <span class="status status-${invoice.status.toLowerCase()}">${invoice.status}</span></p></div></div><h4>Service Details</h4><div class="table-responsive" style="margin-top:0;"><table><thead><tr><th>Vehicle</th><th>Service Type</th><th>Mechanic</th><th>Completion Date</th></tr></thead><tbody><tr><td>${vehicle.brand} ${vehicle.model} (${vehicle.regNo})</td><td>${service.type}</td><td>${mechanic ? mechanic.name : 'N/A'}</td><td>${app.formatDateTime(invoice.issueDate)}</td></tr></tbody></table></div><h4 style="margin-top:30px;">Cost Breakdown</h4><div class="table-responsive" style="margin-top:0;"><table><thead><tr><th>Description</th><th style="text-align:right;">Cost</th></tr></thead><tbody><tr><td>Parts Cost</td><td style="text-align:right;">₹${(service.details.partsCost || 0).toFixed(2)}</td></tr><tr><td>Labor Cost</td><td style="text-align:right;">₹${(service.details.laborCost || 0).toFixed(2)}</td></tr><tr style="font-weight:bold; font-size:1.2em; background-color: #f8f9fa;"><td>Grand Total</td><td style="text-align:right;">₹${invoice.amount.toFixed(2)}</td></tr></tbody></table></div><div style="margin-top: 40px; text-align: center; font-size: 0.8em; color: #777;"><p>Thank you for your business!</p><p>VSMS - Vehicle Service Management System</p></div></div>`;}
+                },
+                modals: {
+                    forgotId: () => `
+                        <span class="close-btn" onclick="app.closeModal()">&times;</span>
+                        <h3>Recover User ID</h3>
+                        <div id="recovery-choice-view">
+                            <p>How would you like to recover your ID?</p>
+                            <button class="btn" onclick="this.parentElement.classList.add('hidden'); document.getElementById('email-recovery-view').classList.remove('hidden');">By Email</button>
+                            <button class="btn btn-info" style="margin-left:10px;" onclick="this.parentElement.classList.add('hidden'); document.getElementById('phone-recovery-view').classList.remove('hidden');">By Phone</button>
+                        </div>
+                        <div id="email-recovery-view" class="hidden">
+                            <form id="forgot-id-email-form">
+                                <div class="form-group">
+                                    <label>Enter your registered email:</label>
+                                    <input type="email" id="recovery-email" required>
+                                </div>
+                                <button type="submit" class="btn">Recover ID</button>
+                            </form>
+                            <button class="btn-link" onclick="this.parentElement.classList.add('hidden'); document.getElementById('recovery-choice-view').classList.remove('hidden');">Back</button>
+                        </div>
+                        <div id="phone-recovery-view" class="hidden">
+                            <form id="forgot-id-phone-form">
+                                <div class="form-group">
+                                    <label>Enter your registered phone number:</label>
+                                    <input type="tel" id="recovery-phone" required>
+                                </div>
+                                <button type="submit" class="btn">Recover ID</button>
+                            </form>
+                            <button class="btn-link" onclick="this.parentElement.classList.add('hidden'); document.getElementById('recovery-choice-view').classList.remove('hidden');">Back</button>
+                        </div>
+                    `,
+                    addVehicle: () => `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Register Vehicle</h3><form id="add-vehicle-form"><div class="form-group"><label>Brand</label><input name="vehicle-brand" required></div><div class="form-group"><label>Model</label><input name="vehicle-model" required></div><div class="form-group"><label>Year</label><input type="number" name="vehicle-year" required></div><div class="form-group"><label>Reg. No.</label><input name="vehicle-reg-no" required></div><button type="submit" class="btn">Add Vehicle</button></form>`,
+                    editVehicle: (id) => { const v = app.database.vehicles.find(vh => vh.id === id); return `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Edit Vehicle</h3><form id="edit-vehicle-form"><input type="hidden" name="vehicle-id" value="${v.id}"><div class="form-group"><label>Brand</label><input name="vehicle-brand" value="${v.brand}" required></div><div class="form-group"><label>Model</label><input name="vehicle-model" value="${v.model}" required></div><div class="form-group"><label>Year</label><input type="number" name="vehicle-year" value="${v.year}" required></div><div class="form-group"><label>Reg. No.</label><input name="vehicle-reg-no" value="${v.regNo}" required></div><button type="submit" class="btn">Save Changes</button></form>`; },
+                    editMechanic: (id) => { const m = app.database.users.find(u => u.id === id); const specializationOptions = [...new Set(app.serviceOptions.filter(o => o.name !== 'Other / Not Listed').map(opt => opt.name))]; return `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Edit Mechanic</h3><form id="edit-mechanic-form"><input type="hidden" name="mechanic-id" value="${m.id}"><div class="form-group"><label>Name</label><input name="mechanic-name" value="${m.name}" required></div><div class="form-group"><label>Phone</label><input name="mechanic-phone" value="${m.phone || ''}" required></div><div class="form-group"><label>Specialization</label><select name="mechanic-specialization" required>${specializationOptions.map(opt => `<option value="${opt}" ${m.specialization === opt ? 'selected' : ''}>${opt}</option>`).join('')}</select></div><div class="form-group"><label>Salary (₹)</label><input type="number" name="mechanic-salary" value="${m.salary || 0}" required></div><button type="submit" class="btn">Save Changes</button></form>`; },
+                    updateServiceMechanic: (id) => {
+                        const s = app.database.services.find(svc => svc.id === id);
+                        const serviceOption = app.serviceOptions.find(opt => opt.name === s.type);
+                        const baseCost = serviceOption ? serviceOption.baseCost : 0;
+                        const costSuggestion = baseCost > 0 ? `<button type="button" class="btn-link btn-sm" style="font-weight:normal;" onclick="this.closest('.form-group').querySelector('input').value = ${baseCost}">Use Base: ₹${baseCost.toFixed(2)}</button>` : '';
+
+                        return `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Update Service #${s.id}</h3><form id="update-service-mechanic-form"><input type="hidden" name="service-id" value="${s.id}"><div class="form-group"><label>Status</label><select name="service-status"><option value="In Progress" ${s.status === 'In Progress' ? 'selected': ''}>In Progress</option><option value="Completed" ${s.status === 'Completed' ? 'selected': ''}>Completed</option></select></div><div class="form-group"><div class="label-wrapper"><label>Parts Cost (₹)</label>${costSuggestion}</div><input type="number" step="0.01" name="service-parts-cost" value="${s.details.partsCost || 0}" required></div><div class="form-group"><label>Labor Cost (₹)</label><input type="number" step="0.01" name="service-labor-cost" value="${s.details.laborCost || 0}" required></div><div class="form-group"><label>Remarks</label><textarea name="service-remarks">${s.details.remarks || ''}</textarea></div><button type="submit" class="btn">Update Service</button></form>`;
+                    },
+                    editService: (id) => {
+                        const s = app.database.services.find(svc => svc.id === id);
+                        const i = app.database.invoices.find(inv => inv.serviceId === s.id);
+                        const mechanics = app.database.users.filter(u => u.role === 'mechanic');
+                        const statuses = ['Pending Approval', 'Pending', 'Assigned', 'In Progress', 'Completed', 'Rejected'];
+                        const serviceOption = app.serviceOptions.find(opt => opt.name === s.type);
+                        const baseCost = serviceOption ? serviceOption.baseCost : 0;
+                        const costSuggestion = baseCost > 0 ? `<button type="button" class="btn-link btn-sm" style="font-weight:normal;" onclick="this.closest('.form-group').querySelector('input').value = ${baseCost}">Use Base: ₹${baseCost.toFixed(2)}</button>` : '';
+
+                        return `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Admin: Edit Service #${s.id}</h3><form id="edit-service-form"><input type="hidden" name="service-id" value="${s.id}"><div class="form-group"><label>Date</label><input type="date" name="service-date" value="${s.requestDate}"></div><div class="form-group"><label>Status</label><select name="service-status">${statuses.map(st => `<option ${st === s.status ? 'selected': ''}>${st}</option>`).join('')}</select></div>${i ? `<div class="form-group"><label>Payment Status</label><select name="payment-status"><option value="Unpaid" ${i.status === 'Unpaid' ? 'selected': ''}>Unpaid</option><option value="Paid" ${i.status === 'Paid' ? 'selected' : ''}>Paid</option></select></div>` : ''}<div class="form-group"><label>Assign Mechanic</label><select name="service-mechanic"><option value="">None</option>${mechanics.map(m => `<option value="${m.id}" ${m.id === s.mechanicId ? 'selected':''}>${m.name} - ${m.specialization}</option>`).join('')}</select></div><div class="form-group"><div class="label-wrapper"><label>Parts Cost (₹)</label>${costSuggestion}</div><input type="number" step="0.01" name="service-parts-cost" value="${s.details.partsCost || 0}"></div><div class="form-group"><label>Labor Cost (₹)</label><input type="number" step="0.01" name="service-labor-cost" value="${s.details.laborCost || 0}"></div><div class="form-group"><label>Remarks</label><textarea name="service-remarks">${s.details.remarks || ''}</textarea></div><button type="submit" class="btn">Save Changes</button></form>`;
+                    },
+                    payment: (id) => { const i = app.database.invoices.find(inv => inv.id === id); const s = app.database.services.find(svc => svc.id === i.serviceId); const v = app.database.vehicles.find(vh => vh.id === s.vehicleId); return `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Payment Details</h3><div><h4>Receipt Preview</h4><p><strong>Total Amount: ₹${i.amount.toFixed(2)}</strong></p><p>For service: ${s.type} on ${v.brand} ${v.model}</p><button class="btn btn-success" style="width:100%; margin-top: 20px;" onclick="app.payInvoice(${i.id})">Confirm Payment</button></div>`; },
+                    showAlert: (data) => `<div class="alert-modal-content"><span class="close-btn" onclick="app.closeModal()">&times;</span><h3>${data.title}</h3><p>${data.message}</p>${data.code ? `<div class="code-display">${data.code}</div>` : ''}<button class="btn btn-primary" onclick="app.closeModal()">OK</button></div>`,
+                    export: (data) => `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Export Records</h3><p>Choose a format to download the records for ${data.type} #${data.id}.</p><div style="text-align:center;"><button class="btn" onclick="app.exportRecords('${data.type}', ${data.id}, 'csv')">Export as .CSV</button><button class="btn btn-success" style="margin-left:10px;" onclick="app.exportRecords('${data.type}', ${data.id}, 'xls')">Export as .XLS</button></div>`,
+                    serviceType() { const handleSelect = (serviceName) => { const service = app.serviceOptions.find(s => s.name === serviceName); document.getElementById('selected-service-type').value = service.name; document.getElementById('other-service-details-group').classList.toggle('hidden', service.name !== 'Other / Not Listed'); const detailsDisplay = document.getElementById('service-details-display'); detailsDisplay.classList.remove('hidden'); detailsDisplay.innerHTML = `<p><strong>Base Cost:</strong> ₹${service.baseCost.toFixed(2)}</p><p><strong>Estimated Time:</strong> ${service.estimatedTime}</p>`; app.closeModal(); }; return `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Select a Service</h3><div class="form-group"><input id="service-search-input" placeholder="Search for a service..."></div><ul id="service-type-list">${app.serviceOptions.map(opt => `<li onclick="(${handleSelect.toString().replace(/"/g, "'")})('${opt.name}')">${opt.name}</li>`).join('')}</ul>`; },
+                    confirm: (data) => `<div class="alert-modal-content"><span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Confirm Action</h3><p>${data.message}</p><button class="btn" onclick="app.closeModal()">Cancel</button><button class="btn btn-danger" style="margin-left:10px;" onclick="${data.onConfirm}">Confirm</button></div>`,
+                    paymentMethod: (data) => `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Select Payment Method</h3><p>Please select the method used for payment.</p><div style="text-align:center;"><button class="btn" onclick="app.setPaymentMethod(${data.invoiceId}, 'Cash')">Cash</button><button class="btn btn-info" style="margin-left:10px;" onclick="app.setPaymentMethod(${data.invoiceId}, 'Online')">Online</button></div>`,
+                    editCustomer: (id) => { const c = app.database.users.find(u => u.id === id); return `<span class="close-btn" onclick="app.closeModal()">&times;</span><h3>Edit Customer</h3><form id="edit-customer-form"><input type="hidden" name="customer-id" value="${c.id}"><div class="form-group"><label>Name</label><input name="customer-name" value="${c.name}" required></div><div class="form-group"><label>Email</label><input type="email" name="customer-email" value="${c.email}" required></div><div class="form-group"><label>Phone</label><input type="tel" name="customer-phone" value="${c.phone || ''}" required></div><div class="form-group"><label>Address</label><textarea name="customer-address" required>${c.address || ''}</textarea></div><button type="submit" class="btn">Save Changes</button></form>`; }
+                }
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
